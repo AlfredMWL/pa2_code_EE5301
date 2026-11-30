@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <stdexcept>
+#include <vector>
 
 namespace fastplace {
 
@@ -12,7 +13,7 @@ Placement makeInitialPlacement(const PlacementProblem& problem) {
     return {std::vector<double>(count, centerX),
             std::vector<double>(count, centerY)};
 }
-// Calculates the total wirelength of the placement based on the quadratic cost matrix.
+ 
 double calculateWirelength(const PlacementProblem& problem,
                            const Placement& placement) {
     if (placement.x.size() != problem.variableCount() ||
