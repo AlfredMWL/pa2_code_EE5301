@@ -26,8 +26,8 @@ placement panels and wirelength chart are laid out in separate regions.
 
 ## Method and assumptions
 
-This project follows the FastPlace workflow and the added
-`Goals_pa2_code_FastPlace` hints:
+This project follows the assumptions given in the assignment, anncouments, the added
+`Goals_pa2_code_FastPlace` hints and not the full Fastplace Paper:
 
 - Movable cells have 1×1 dimensions. The chip extent includes the maximum pad
   coordinate plus one cell dimension; the 5×5 grid covers this region. Each
@@ -87,7 +87,7 @@ are calculated, not hard-coded.
 | `png_renderer.py` | Provides the dependency-free canvas and PNG writer used by the visualizer. |
 | `plot_placement.py` | Legacy Phase 1 CSV-to-SVG plotting utility, not used by the Phase 2 workflow. |
 Chat Transcripts Phase 1/2: The prompts used to code the project
-
+Other files have been provided as inputs and parsers. 
 
 The `.net`, `.are`, and `.kiaPad` files are benchmark inputs. Each benchmark
 output folder contains `pre_spreading.txt` (initial placement),
