@@ -1,88 +1,96 @@
-# FastPlace Phase 2
+Fastplace ReadMe
 
-This C++17 program implements the assignment's simplified analytic placement
-flow through Phase 2. It builds the sparse quadratic system, solves the x/y
-systems with conjugate gradient, applies 5x5-grid spreading, and repeats the
-spread/reoptimization step ten times.
-
-## Build and run
-
-Run these commands from this directory. The only Phase 2 outputs are:
-
-- `<benchmark>_pre_spreading.txt`
-- `<benchmark>_post_spreading.txt`
-- `<benchmark>_wire_length.txt`
-
+Commands:
 ```sh
 make
 ./suraj_parser toy01
-```
-
-The benchmarks currently included here can be run the same way:
-
-```sh
 ./suraj_parser toy02
 ./suraj_parser ibm01
 ./suraj_parser ibm03
-```
+python3 visualizer.py
 
-To create benchmark-prefixed visualization files after a run:
+To visualize only one benchmark, you can pass its folder name:
 
-```sh
-make visualize BASE=toy02
-```
+python3 visualizer.py toy02
+The Command create these files within the folder associated with benchmarks
 
-This writes `toy02_visualizer_plot.png`,
-`toy02_pre_spreading.svg`, and `toy02_post_spreading.svg`.
+- `pre_spreading.txt`
+- `post_spreading.txt`
+- `wire_length.txt`
+- `visualizer_plot.png`
 
-Running `python3 visualizer.py` with no arguments also works when exactly one
-benchmark pre-spreading file is present. It writes `visualizer_plot.png`,
-`pre_spreading.svg`, and `post_spreading.svg`.
 
-Each run of `suraj_parser` writes `<benchmark>_pre_spreading.txt`,
-`<benchmark>_post_spreading.txt`, and `<benchmark>_wire_length.txt`. The
-executable accepts a benchmark basename without
-extensions and expects its `.net`, `.are`, and `.kiaPad` inputs in the
-current directory.
+The executable accepts a benchmark basename without extensions and expects its
+`.net`, `.are`, and `.kiaPad` input files in the current directory. The PNG
+placement panels and wirelength chart are laid out in separate regions.
 
 ## Method and assumptions
 
-The implementation follows the assignment's simplified assumptions rather
-than reproducing the complete FastPlace paper: star-model hyperedges, the
-specified quadratic wirelength formulation, 5x5 spreading, alpha values of
-0.8, and fixed I/O-pad coordinates. It does not implement the paper's full
-nonlinear density model or global-placement machinery. Spreading assigns
-cells to grid bins and directs cells in overfull bins toward the nearest
-initially underfilled bins. For larger designs, the spreading force is
-normalized by target bin occupancy and movable coordinates are clipped to
-the chip boundary to keep the simplified update bounded.
+This project follows the FastPlace workflow and the added
+`Goals_pa2_code_FastPlace` hints:
 
-Wirelength is the square root of the weighted sum of squared lengths on
-negative-Q edges between movable variables, following the assignment hint;
-fixed-pad connections are excluded. The initial placement reported as
-“before spreading” is the CG solution of the unspread quadratic system, not
-the all-cells-at-center initial guess.
+- Movable cells have 1×1 dimensions. The chip extent includes the maximum pad
+  coordinate plus one cell dimension; the 5×5 grid covers this region. Each
+  movable cell is assigned to one bin, and pads remain fixed.
+- Two-pin nets use their net weight `W`. A degree-`k` hyperedge uses a star
+  auxiliary node with edge weight `kγW`, where `γ = 1/(k-1)`. This produces a
+  sparse symmetric Q matrix and x/y constant vectors, including grounded
+  fixed-pad terms.
+- The initial coordinates are solved independently for x and y from
+  `Qx = -dx` and `Qy = -dy`, using conjugate gradient. The initial guess is
+  the chip center.
+- Each of ten spreading iterations computes cell-count bin occupancy, assigns
+  cells from overfull bins to the nearest underfilled bins. For each target,
+  the cell coordinate is first shifted using
+  `x_new = x + 0.8(x_target - x)` and
+  `y_new = y + 0.8(y_target - y)`. The same occupancy snapshot is used for
+  both axes. The resulting shifts are then applied as density-normalized
+  spreading terms on the right-hand sides, and Q is solved again for x and y.
+  The solver result is the iteration's final placement.
+- Wirelength is `sqrt(sum(-Q[i,j] * ((xi-xj)^2 + (yi-yj)^2)))` over each
+  negative off-diagonal Q entry once. This includes movable solver variables
+  such as star nodes and excludes fixed-pad connections, following the
+  Goals appendix's Q-matrix procedure. It is a weighted squared-Euclidean
+  metric, not HPWL.
+- The CG residual tolerance is `1e-8`, with a 2000-iteration limit.
 
-The conjugate-gradient solver stops when its residual tolerance is met
-(`1e-8`) and fails after 2000 iterations. This is solver convergence only:
-the placement controller does not use a wirelength convergence stop and
-always runs all ten spreading iterations. Therefore a plateau or oscillation
-in the recorded wirelength does not end the run early.
+On toy01, the current code reports `1.94014750357` before spreading, matching
+the reference `1.94015`. Its first iteration reports `2.28140083368`, about
+`0.76%` below the reference `2.29892`. This remaining difference is in the
+spreading result, not initial Q construction: the goals specify nearest
+underfilled-bin movement but do not fully define bin occupancy thresholds,
+target-coordinate selection, or tie-breaking. The implementation uses
+fractional average occupancy, Manhattan distance between bins, row-major
+tie-breaking, and destination-bin centers. Matching the reference exactly
+requires the course's specific choice for those details; the output values
+are calculated, not hard-coded.
 
-For toy01, the unspread result is `1.94015`, matching the checklist example.
-The current deterministic nearest-bin update gives approximately `2.2814`
-after its first iteration, compared with the checklist's optional reference
-`2.29892`. The small difference reflects the specific grid-boundary
-assignment and tie-breaking used here; it is not forced by a hard-coded
-wirelength value. The program still records the first result and completes
-all ten iterations.
+## File guide
 
-## Source modules
+| Files
+| Makefile: Builds the C++17 placement executable and removes build artifacts.
+| `Goals.txt` | Assignment requirements, modeling assumptions, and reference values. |
+| `config.h` | Centralizes the placement, spreading, and solver parameters. |
+| `main.cpp` | Validates the benchmark name and runs parsing, placement, and output writing. |
+| `suraj_parser.cpp/h` | Parse benchmark inputs and expose the parsed net, node, and pad data. |
+| `system_builder.cpp/h` | Build the placement problem, node data, and chip bounds from parser data. |
+| `net_model.cpp/h` | Convert nets into weighted two-pin or star-model connections. |
+| `matrix_assembler.cpp/h` | Assemble the sparse quadratic matrix and identify ungrounded nodes. |
+| `sparse_matrix.cpp/h` | Store the quadratic matrix sparsely and provide matrix lookup operations. |
+| `placement.cpp/h` | Represent placements, initialize coordinates, and calculate wirelength. |
+| `cg_solver.cpp/h` | Solve coordinate systems with diagonally preconditioned conjugate gradient. |
+| `grid_spreading.cpp/h` | Assign cells to grid bins and compute damped spreading shifts. |
+| `iteration_controller.cpp/h` | Run initial placement and repeated spreading/re-solve iterations. |
+| `phase2_io.cpp/h` | Write the pre-spreading, post-spreading, and wirelength outputs. |
+| `debug.cpp/h` | Provide optional diagnostic logging for placement systems. |
+| `visualizer.py` | Reads benchmark outputs and writes each `visualizer_plot.png`. |
+| `png_renderer.py` | Provides the dependency-free canvas and PNG writer used by the visualizer. |
+| `plot_placement.py` | Legacy Phase 1 CSV-to-SVG plotting utility, not used by the Phase 2 workflow. |
+Chat Transcripts Phase 1/2: The prompts used to code the project
 
-- `net_model` and `matrix_assembler` translate parser hyperedges into the
-  weighted star model and assemble the sparse system.
-- `system_builder` and `sparse_matrix` own the placement problem and sparse
-  matrix operations.
-- `cg_solver` solves each coordinate system; `grid_spreading` computes
-  density-balancing forces; `iteration_controller` coordinates Phase 2.
-- `phase2_io` exports the pre-spreading, post-spreading, and wirelength text data.
+
+The `.net`, `.are`, and `.kiaPad` files are benchmark inputs. Each benchmark
+output folder contains `pre_spreading.txt` (initial placement),
+`post_spreading.txt` (final placement), `wire_length.txt` (initial and
+per-iteration wirelength), and `visualizer_plot.png` (placement and
+wirelength visualization).

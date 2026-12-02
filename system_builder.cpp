@@ -11,12 +11,14 @@
 
 namespace fastplace {
 
+// Initializes an empty placement problem with minimal chip bounds.
 PlacementProblem::PlacementProblem()
     : movableCellCount(0),
       auxiliaryNodeCount(0),
       chipWidth(1.0),
       chipHeight(1.0) {}
 
+// Returns the number of cell and auxiliary solver variables.
 std::size_t PlacementProblem::variableCount() const {
     return movableCellCount + auxiliaryNodeCount;
 }

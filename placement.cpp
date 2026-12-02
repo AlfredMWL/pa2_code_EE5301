@@ -6,6 +6,7 @@
 
 namespace fastplace {
 
+// Initializes every solver variable at the center of the chip.
 Placement makeInitialPlacement(const PlacementProblem& problem) {
     const std::size_t count = problem.variableCount();
     const double centerX = problem.chipWidth / 2.0;
@@ -14,6 +15,7 @@ Placement makeInitialPlacement(const PlacementProblem& problem) {
             std::vector<double>(count, centerY)};
 }
  
+// Computes the weighted squared-distance wirelength from negative Q entries.
 double calculateWirelength(const PlacementProblem& problem,
                            const Placement& placement) {
     if (placement.x.size() != problem.variableCount() ||

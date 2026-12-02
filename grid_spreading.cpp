@@ -1,14 +1,14 @@
 #include "grid_spreading.h"
 
 #include <algorithm>
-#include <cmath>
 #include <vector>
 
 #include "config.h"
 
 namespace fastplace {
 
-void calculateGridSpreadingForces(
+// Computes damped shifts from overfull bins toward the nearest underfilled bins.
+void calculateGridSpreadingShifts(
     const PlacementProblem& problem,
     const Placement& placement,
     std::vector<double>& spreadingDx,
@@ -44,14 +44,9 @@ void calculateGridSpreadingForces(
     }
 
     const double targetOccupancy =
-        static_cast<double>(movableCount) /
-        static_cast<double>(rows * columns);
+        static_cast<double>(movableCount) / static_cast<double>(binCount);
     // Keep source bins from becoming destinations during this same pass.
     const std::vector<int> initialOccupancy = occupancy;
-    // Normalize grid overflow by its bin density while retaining alpha=0.8
-    // as the actual movement factor.
-    const double forceScale =
-        1.0 / std::max(1.0, targetOccupancy);
 
     for (int sourceRow = 0; sourceRow < rows; ++sourceRow) {
         for (int sourceColumn = 0;
@@ -65,8 +60,7 @@ void calculateGridSpreadingForces(
                 for (std::size_t candidate = 0;
                      candidate < binCount; ++candidate) {
                     if (static_cast<double>(
-                            initialOccupancy[candidate]) >=
-                            targetOccupancy ||
+                            initialOccupancy[candidate]) >= targetOccupancy ||
                         static_cast<double>(occupancy[candidate]) >=
                             targetOccupancy) {
                         continue;
@@ -101,9 +95,9 @@ void calculateGridSpreadingForces(
                 binCells[sourceBin].pop_back();
 
                 spreadingDx[cell] += kSpreadingAlphaX *
-                    (targetX - placement.x[cell]) * forceScale;
+                    (targetX - placement.x[cell]);
                 spreadingDy[cell] += kSpreadingAlphaY *
-                    (targetY - placement.y[cell]) * forceScale;
+                    (targetY - placement.y[cell]);
                 --occupancy[sourceBin];
                 ++occupancy[destination];
             }

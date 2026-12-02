@@ -6,7 +6,10 @@
 
 namespace fastplace {
 
+// Creates an empty zero-dimensional sparse matrix.
 SparseMatrix::SparseMatrix() : dimension_(0), rowOffsets_(1, 0) {}
+
+// Sorts, combines, and stores entries in compressed sparse row form.
 SparseMatrix::SparseMatrix(std::size_t dimension,
                            std::vector<MatrixEntry> entries)
     : dimension_(dimension), rowOffsets_(dimension + 1, 0) {
@@ -16,6 +19,7 @@ SparseMatrix::SparseMatrix(std::size_t dimension,
         }
     }
 
+    // Orders entries by row and column before building compressed rows.
     std::sort(entries.begin(), entries.end(),
               [](const MatrixEntry& left, const MatrixEntry& right) {
                   if (left.row != right.row) {
@@ -47,13 +51,17 @@ SparseMatrix::SparseMatrix(std::size_t dimension,
     }
 }
 
+// Returns the square matrix's row count.
 std::size_t SparseMatrix::rows() const {
     return dimension_;
 }
 
+// Returns the square matrix's column count.
 std::size_t SparseMatrix::columns() const {
     return dimension_;
 }
+
+// Looks up one matrix entry, returning zero when it is not stored.
 double SparseMatrix::get(std::size_t row, std::size_t column) const {
     if (row >= dimension_ || column >= dimension_) {
         throw std::out_of_range("Sparse matrix lookup is outside its dimensions");
@@ -67,14 +75,17 @@ double SparseMatrix::get(std::size_t row, std::size_t column) const {
 }
 
 
+// Returns the compressed sparse row offsets.
 const std::vector<std::size_t>& SparseMatrix::rowOffsets() const {
     return rowOffsets_;
 }
 
+// Returns the column indices for stored entries.
 const std::vector<std::size_t>& SparseMatrix::columnIndices() const {
     return columnIndices_;
 }
 
+// Returns the values for stored matrix entries.
 const std::vector<double>& SparseMatrix::values() const {
     return values_;
 }

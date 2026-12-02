@@ -6,6 +6,7 @@
 namespace fastplace {
 namespace {
 
+// Returns the dot product of two equally sized vectors.
 double dot(const std::vector<double>& left,
            const std::vector<double>& right) {
     double sum = 0.0;
@@ -15,6 +16,7 @@ double dot(const std::vector<double>& left,
     return sum;
 }
 
+// Multiplies a sparse matrix by a vector.
 void multiply(const SparseMatrix& matrix,
               const std::vector<double>& input,
               std::vector<double>& output) {
@@ -36,6 +38,7 @@ void multiply(const SparseMatrix& matrix,
     }
 }
 
+// Returns a diagonal entry, or zero when it is absent.
 double diagonalValue(const SparseMatrix& matrix, std::size_t row) {
     const std::vector<std::size_t>& offsets = matrix.rowOffsets();
     const std::vector<std::size_t>& columns = matrix.columnIndices();
@@ -51,6 +54,7 @@ double diagonalValue(const SparseMatrix& matrix, std::size_t row) {
 
 }  // namespace
 
+// Solves a positive-definite sparse system using diagonal preconditioning.
 bool solveConjugateGradient(const SparseMatrix& matrix,
                             const std::vector<double>& rightHandSide,
                             std::vector<double>& solution,

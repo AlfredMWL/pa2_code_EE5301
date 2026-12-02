@@ -9,6 +9,7 @@
 namespace fastplace {
 namespace {
 
+// Resolves a parser node index to its fixed pad coordinates.
 Point padPoint(const PlacementProblem& problem, int node) {
     const std::size_t padIndex =
         static_cast<std::size_t>(node) - problem.movableCellCount;
@@ -19,6 +20,7 @@ Point padPoint(const PlacementProblem& problem, int node) {
     return problem.padLocations[padIndex];
 }
 
+// Adds the diagonal and coordinate constants for a variable-to-pad edge.
 void addMovableToFixedEdge(MatrixAssembler& assembler,
                            PlacementProblem& problem,
                            std::size_t variable,
@@ -29,11 +31,13 @@ void addMovableToFixedEdge(MatrixAssembler& assembler,
     problem.dy[variable] -= weight * fixedPoint.y;
 }
 
+// Reports whether a parser node index belongs to a movable cell.
 bool isMovable(const PlacementProblem& problem, int node) {
     return node >= 0 &&
            static_cast<std::size_t>(node) < problem.movableCellCount;
 }
 
+// Adds a two-pin connection between movable cells and/or a fixed pad.
 void addTwoPinNet(MatrixAssembler& assembler,
                   PlacementProblem& problem,
                   int first,
@@ -53,6 +57,7 @@ void addTwoPinNet(MatrixAssembler& assembler,
     }
 }
 
+// Expands one hyperedge into weighted pairwise connections.
 void addCliqueNet(MatrixAssembler& assembler,
                   PlacementProblem& problem,
                   int begin,
@@ -67,6 +72,7 @@ void addCliqueNet(MatrixAssembler& assembler,
     }
 }
 
+// Adds a hyperedge through an auxiliary star node.
 void addStarNet(MatrixAssembler& assembler,
                 PlacementProblem& problem,
                 int begin,

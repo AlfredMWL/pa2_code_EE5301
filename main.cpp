@@ -1,4 +1,5 @@
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -10,9 +11,13 @@
 
 namespace {
 
+// Parses and runs one benchmark, then writes its Phase 2 outputs.
 int run(const std::string& basename) {
-    if (basename.empty()) {
-        std::cerr << "Input basename cannot be empty.\n";
+    const std::filesystem::path inputBase(basename);
+    if (basename.empty() || inputBase.has_parent_path() ||
+        inputBase.filename() != inputBase || basename == "." ||
+        basename == "..") {
+        std::cerr << "Input must be a benchmark basename without a path.\n";
         return 2;
     }
 
@@ -43,14 +48,15 @@ int run(const std::string& basename) {
               << result.wirelengths.front() << '\n'
               << "After final iteration: "
               << result.wirelengths.back() << '\n'
-              << "Wrote " << basename << "_pre_spreading.txt, "
-              << basename << "_post_spreading.txt, and "
-              << basename << "_wire_length.txt\n";
+              << "Wrote " << basename << "/pre_spreading.txt, "
+              << basename << "/post_spreading.txt, and "
+              << basename << "/wire_length.txt\n";
     return 0;
 }
 
 }  // namespace
 
+// Validates the command-line arguments and reports run-time failures.
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << " <benchmark-basename>\n";

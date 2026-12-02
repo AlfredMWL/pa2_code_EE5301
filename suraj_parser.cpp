@@ -13,6 +13,7 @@ using namespace std;
 
 struct ltstr
 {
+  // Orders node-name pointers by the strings they point to.
   bool operator()(const char* s1, const char* s2) const
   {
     return strcmp(s1, s2) < 0;
@@ -55,6 +56,7 @@ SPinLocation *pinLocations;
 						// I/O pad -- then j will be the p = (j - numCells_noPads)th I/O pad. pinLocations[p] has the (x,y) coordinate
 						// you have to 
 
+// Parses area, netlist, and pad-location files into the parser's global data.
 int parseIbmFile(char *inareFileName, char *innetFileName, char *inPadLocationFileName)
 {
 	char line[80];

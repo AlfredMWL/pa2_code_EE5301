@@ -1,0 +1,11 @@
+Before spreading: 191.56692604
+After iteration 1: 191.50067853
+After iteration 2: 191.504252865
+After iteration 3: 191.502168792
+After iteration 4: 191.502569017
+After iteration 5: 191.502454129
+After iteration 6: 191.502486455
+After iteration 7: 191.502477325
+After iteration 8: 191.502479899
+After iteration 9: 191.502479173
+After iteration 10: 191.502479378

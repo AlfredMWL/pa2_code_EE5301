@@ -6,6 +6,6 @@ After iteration 4: 2.36063912663
 After iteration 5: 2.24689161958
 After iteration 6: 2.34323490641
 After iteration 7: 2.25834732547
-After iteration 8: 2.33005313234
-After iteration 9: 2.26744257996
-After iteration 10: 2.32052464522
+After iteration 8: 2.33005312275
+After iteration 9: 2.26744258077
+After iteration 10: 2.32052464505

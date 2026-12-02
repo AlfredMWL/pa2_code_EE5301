@@ -9,12 +9,14 @@ MatrixAssembler::MatrixAssembler(std::size_t dimension)
       adjacency_(dimension),
       grounded_(dimension, false) {}
 
+// Adds a raw matrix entry for later sparse-matrix construction.
 void MatrixAssembler::add(std::size_t row,
                           std::size_t column,
                           double value) {
     entries_.push_back({row, column, value});
 }
 
+// Adds the symmetric Laplacian entries and adjacency for one weighted edge.
 void MatrixAssembler::addLaplacianEdge(std::size_t first,
                                        std::size_t second,
                                        double weight) {

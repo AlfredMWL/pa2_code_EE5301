@@ -1,5 +1,6 @@
 #include "phase2_io.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
@@ -8,6 +9,7 @@
 namespace fastplace {
 namespace {
 
+// Writes cell and pad coordinates to an output placement file.
 void writeChecklistPlacement(const std::string& filename,
                              const std::string& basename,
                              const PlacementProblem& problem,
@@ -41,6 +43,7 @@ void writeChecklistPlacement(const std::string& filename,
     }
 }
 
+// Writes the initial and per-iteration wirelength measurements.
 void writeChecklistWirelength(const std::string& filename,
                               double initialWirelength,
                               const std::vector<double>& wirelengths) {
@@ -64,16 +67,23 @@ void writeChecklistWirelength(const std::string& filename,
 
 }  // namespace
 
+// Creates the benchmark folder and writes its three Phase 2 text outputs.
 void writePhase2Outputs(const std::string& basename,
                         const PlacementProblem& problem,
                         const Phase2Result& result,
                         double initialWirelength) {
-    writeChecklistPlacement(basename + "_pre_spreading.txt", basename,
-                            problem, result.before);
-    writeChecklistPlacement(basename + "_post_spreading.txt", basename,
-                            problem, result.final);
-    writeChecklistWirelength(basename + "_wire_length.txt", initialWirelength,
-                             result.wirelengths);
+    const std::filesystem::path outputDirectory(basename);
+    std::filesystem::create_directories(outputDirectory);
+
+    writeChecklistPlacement(
+        (outputDirectory / "pre_spreading.txt").string(), basename,
+        problem, result.before);
+    writeChecklistPlacement(
+        (outputDirectory / "post_spreading.txt").string(), basename,
+        problem, result.final);
+    writeChecklistWirelength(
+        (outputDirectory / "wire_length.txt").string(),
+        initialWirelength, result.wirelengths);
 }
 
 }  // namespace fastplace

@@ -11,6 +11,7 @@ using namespace std;
 
 struct ltstr
 {
+  // Orders node-name pointers by the strings they point to.
   bool operator()(const char* s1, const char* s2) const
   {
     return strcmp(s1, s2) < 0;

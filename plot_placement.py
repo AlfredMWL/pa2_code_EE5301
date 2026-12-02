@@ -12,6 +12,7 @@ HEIGHT = 900
 MARGIN = 90
 
 
+# Reads Phase 1 cell and pad coordinates from a CSV file.
 def read_placement(filename):
     points = {"cell": ([], []), "pad": ([], [])}
     with filename.open(newline="") as source:
@@ -22,6 +23,7 @@ def read_placement(filename):
     return points
 
 
+# Writes an SVG plot showing cell and pad locations.
 def write_placement_svg(filename, points, title):
     all_x = points["cell"][0] + points["pad"][0]
     all_y = points["cell"][1] + points["pad"][1]
@@ -37,6 +39,7 @@ def write_placement_svg(filename, points, title):
     left = (WIDTH - drawn_width) / 2.0
     bottom = (HEIGHT + drawn_height) / 2.0
 
+    # Converts benchmark coordinates into SVG coordinates.
     def position(x, y):
         return left + x * scale, bottom - y * scale
 
@@ -85,6 +88,7 @@ def write_placement_svg(filename, points, title):
         )
 
 
+# Writes an SVG chart of the Phase 1 wirelength history.
 def write_wirelength_svg(filename, csv_filename):
     with csv_filename.open(newline="") as source:
         rows = list(csv.DictReader(source))
@@ -98,6 +102,7 @@ def write_wirelength_svg(filename, csv_filename):
     plot_top = 100
     plot_bottom = HEIGHT - MARGIN
 
+    # Maps a stage and wirelength value to SVG chart coordinates.
     def position(stage_index, wirelength):
         x = plot_left + stage_index / max(len(rows) - 1, 1) * (
             plot_right - plot_left
@@ -143,6 +148,7 @@ def write_wirelength_svg(filename, csv_filename):
         )
 
 
+# Generates both Phase 1 plots for a requested benchmark.
 def main():
     if len(sys.argv) != 2:
         print(f"Usage: {Path(sys.argv[0]).name} <benchmark-basename>",

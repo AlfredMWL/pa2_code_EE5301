@@ -56,16 +56,19 @@ _FONT = {
 class Canvas:
     """Minimal RGB drawing surface with a built-in 3x5 bitmap font."""
 
+    # Creates a blank RGB canvas with the requested background color.
     def __init__(self, width, height, background=(255, 255, 255)):
         self.width = width
         self.height = height
         self.pixels = bytearray(background * (width * height))
 
+    # Sets one pixel when its coordinates fall within the canvas.
     def pixel(self, x, y, color):
         if 0 <= x < self.width and 0 <= y < self.height:
             offset = (y * self.width + x) * 3
             self.pixels[offset:offset + 3] = bytes(color)
 
+    # Draws a line with an integer error-accumulation algorithm.
     def line(self, x0, y0, x1, y1, color):
         x0, y0, x1, y1 = map(round, (x0, y0, x1, y1))
         dx = abs(x1 - x0)
@@ -85,6 +88,7 @@ class Canvas:
                 error += dx
                 y0 += sy
 
+    # Draws a filled circle centered at the given pixel.
     def circle(self, cx, cy, radius, color):
         cx, cy = round(cx), round(cy)
         for y in range(-radius, radius + 1):
@@ -92,6 +96,7 @@ class Canvas:
                 if x * x + y * y <= radius * radius:
                     self.pixel(cx + x, cy + y, color)
 
+    # Draws uppercase text using the built-in bitmap font.
     def text(self, x, y, value, color=(30, 41, 59)):
         cursor = round(x)
         for character in str(value).upper():
@@ -102,6 +107,7 @@ class Canvas:
                         self.pixel(cursor + column, round(y) + row, color)
             cursor += 4
 
+    # Encodes the canvas pixels and writes a PNG image.
     def save(self, filename):
         raw = bytearray()
         stride = self.width * 3
@@ -110,6 +116,7 @@ class Canvas:
             start = row * stride
             raw.extend(self.pixels[start:start + stride])
 
+        # Packages one PNG chunk with its length and checksum.
         def chunk(name, data):
             payload = name + data
             return (struct.pack(">I", len(data)) + payload +

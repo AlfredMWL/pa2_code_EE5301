@@ -12,24 +12,24 @@
 namespace fastplace {
 namespace {
 
+// Forms one coordinate's right-hand side and solves its sparse system.
 bool solveOneDirection(const PlacementProblem& problem,
-                       const std::vector<double>& fixed,
+                       const std::vector<double>& constantTerm,
                        const std::vector<double>& spreading,
                        std::vector<double>& coordinates,
                        int& iterations) {
-    if (fixed.size() != problem.variableCount() ||
+    if (constantTerm.size() != problem.variableCount() ||
         spreading.size() != problem.variableCount() ||
         coordinates.size() != problem.variableCount()) {
         throw std::invalid_argument(
             "Phase 2 solve vector dimensions do not match");
     }
 
-    // Q*x = -fixedDx/dy + spreadingDx/dy for each placement direction.
     std::vector<double> rightHandSide(problem.variableCount(), 0.0);
     for (std::size_t variable = 0;
          variable < problem.variableCount(); ++variable) {
         rightHandSide[variable] =
-            -fixed[variable] + spreading[variable];
+            -constantTerm[variable] + spreading[variable];
     }
 
     return solveConjugateGradient(
@@ -41,6 +41,7 @@ bool solveOneDirection(const PlacementProblem& problem,
         iterations);
 }
 
+// Keeps movable coordinates within the chip's legal bounds.
 void clipMovableCells(const PlacementProblem& problem,
                       Placement& placement) {
     for (std::size_t cell = 0;
@@ -54,6 +55,7 @@ void clipMovableCells(const PlacementProblem& problem,
 
 }  // namespace
 
+// Solves the initial placement, then spreads and resolves it for each pass.
 Phase2Result runPhase2Iterations(const PlacementProblem& problem,
                                  const Placement& initialGuess,
                                  double& initialWirelength,
@@ -64,16 +66,16 @@ Phase2Result runPhase2Iterations(const PlacementProblem& problem,
     result.final = initialGuess;
     result.wirelengths.clear();
 
-    // Solve the original wirelength system before applying spreading forces.
+    // Solve the original weighted net system before spreading.
     const std::vector<double> noSpreading(problem.variableCount(), 0.0);
     int initialXIterations = 0;
     int initialYIterations = 0;
     const bool solvedInitialX =
-        solveOneDirection(problem, problem.dx, noSpreading,
-                          result.before.x, initialXIterations);
+        solveOneDirection(problem, problem.dx, noSpreading, result.before.x,
+                          initialXIterations);
     const bool solvedInitialY =
-        solveOneDirection(problem, problem.dy, noSpreading,
-                          result.before.y, initialYIterations);
+        solveOneDirection(problem, problem.dy, noSpreading, result.before.y,
+                          initialYIterations);
     if (!solvedInitialX || !solvedInitialY) {
         throw std::runtime_error(
             "Conjugate-gradient solve did not converge for initial placement");
@@ -88,17 +90,41 @@ Phase2Result runPhase2Iterations(const PlacementProblem& problem,
          iteration <= kPhase2Iterations; ++iteration) {
         std::vector<double> spreadingDx;
         std::vector<double> spreadingDy;
-        calculateGridSpreadingForces(
+        calculateGridSpreadingShifts(
             problem, result.final, spreadingDx, spreadingDy);
 
         Placement candidate = result.final;
+        for (std::size_t cell = 0;
+             cell < problem.movableCellCount; ++cell) {
+            candidate.x[cell] += spreadingDx[cell];
+        }
+        for (std::size_t cell = 0;
+             cell < problem.movableCellCount; ++cell) {
+            candidate.y[cell] += spreadingDy[cell];
+        }
+
+        const double meanBinOccupancy =
+            static_cast<double>(problem.movableCellCount) /
+            static_cast<double>(kSpreadingGridRows *
+                               kSpreadingGridColumns);
+        const double spreadingForceScale =
+            1.0 / std::max(1.0, meanBinOccupancy);
+        std::vector<double> spreadingForceX = spreadingDx;
+        std::vector<double> spreadingForceY = spreadingDy;
+        for (double& force : spreadingForceX) {
+            force *= spreadingForceScale;
+        }
+        for (double& force : spreadingForceY) {
+            force *= spreadingForceScale;
+        }
+
         int xIterations = 0;
         int yIterations = 0;
         const bool solvedX =
-            solveOneDirection(problem, problem.dx, spreadingDx,
+            solveOneDirection(problem, problem.dx, spreadingForceX,
                               candidate.x, xIterations);
         const bool solvedY =
-            solveOneDirection(problem, problem.dy, spreadingDy,
+            solveOneDirection(problem, problem.dy, spreadingForceY,
                               candidate.y, yIterations);
         if (!solvedX || !solvedY) {
             throw std::runtime_error(

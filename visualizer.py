@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Visualize FastPlace Phase 2 text outputs."""
 
-import html
 import sys
 from pathlib import Path
 
@@ -12,6 +11,7 @@ PNG_WIDTH = 1600
 PNG_HEIGHT = 900
 
 
+# Reads cell and pad coordinates from a placement text file.
 def read_placement(filename):
     points = {}
     with filename.open(encoding="utf-8") as source:
@@ -26,6 +26,7 @@ def read_placement(filename):
     return points
 
 
+# Reads the initial and per-iteration wirelength series.
 def read_wirelengths(filename):
     values = []
     with filename.open(encoding="utf-8") as source:
@@ -40,6 +41,7 @@ def read_wirelengths(filename):
     return values
 
 
+# Extracts each hyperedge's node names from a benchmark netlist.
 def read_nets(filename):
     nets = []
     with filename.open(encoding="utf-8") as source:
@@ -53,69 +55,11 @@ def read_nets(filename):
     return nets
 
 
-def svg_points(filename, points, nets, title):
-    xs = [point[0] for point in points.values()]
-    ys = [point[1] for point in points.values()]
-    min_x, max_x = min(xs), max(xs)
-    min_y, max_y = min(ys), max(ys)
-    span_x = max(max_x - min_x, 1.0)
-    span_y = max(max_y - min_y, 1.0)
-    width, height = 1200, 900
-    margin = 90
-    scale = min((width - 2 * margin) / span_x,
-                (height - 2 * margin) / span_y)
-    plot_width = span_x * scale
-    plot_height = span_y * scale
-    left = (width - plot_width) / 2
-    bottom = (height + plot_height) / 2
-
-    def position(x, y):
-        return (left + (x - min_x) * scale,
-                bottom - (y - min_y) * scale)
-
-    lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
-        f'height="{height}" viewBox="0 0 {width} {height}">',
-        '<rect width="100%" height="100%" fill="white"/>',
-        f'<text x="{width / 2}" y="42" text-anchor="middle" '
-        f'font-family="sans-serif" font-size="24">{html.escape(title)}</text>',
-        f'<rect x="{left:.2f}" y="{bottom - plot_height:.2f}" '
-        f'width="{plot_width:.2f}" height="{plot_height:.2f}" '
-        'fill="none" stroke="#888"/>',
-    ]
-    for net in nets:
-        net = [name for name in net if name in points]
-        for index, name in enumerate(net):
-            for other in net[index + 1:]:
-                x1, y1, _ = points[name]
-                x2, y2, _ = points[other]
-                px1, py1 = position(x1, y1)
-                px2, py2 = position(x2, y2)
-                lines.append(
-                    f'<line x1="{px1:.2f}" y1="{py1:.2f}" '
-                    f'x2="{px2:.2f}" y2="{py2:.2f}" '
-                    'stroke="#93c5fd" stroke-width="1"/>')
-    for name, (x, y, kind) in points.items():
-        px, py = position(x, y)
-        if kind == "cell":
-            lines.append(
-                f'<circle cx="{px:.2f}" cy="{py:.2f}" r="5" '
-                'fill="#2878b5" fill-opacity="0.8"/>')
-        else:
-            lines.append(
-                f'<rect x="{px - 5:.2f}" y="{py - 5:.2f}" '
-                'width="10" height="10" fill="#d62728"/>')
-        lines.append(
-            f'<text x="{px + 7:.2f}" y="{py - 7:.2f}" '
-            f'font-family="sans-serif" font-size="10">'
-            f'{html.escape(name)}</text>')
-    lines.append("</svg>")
-    filename.write_text("\n".join(lines), encoding="utf-8")
-
-
+# Draws before/after placements and wirelength history into one PNG.
 def draw_png(filename, pre, post, nets, wirelengths, basename):
     canvas = Canvas(PNG_WIDTH, PNG_HEIGHT)
 
+    # Draws a placement panel with its nets, cells, and fixed pads.
     def panel(points, title, left, top, width=750, height=560):
         xs = [point[0] for point in points.values()]
         ys = [point[1] for point in points.values()]
@@ -129,6 +73,7 @@ def draw_png(filename, pre, post, nets, wirelengths, basename):
         plot_left = left + (width - plot_width) / 2
         plot_bottom = top + (height + plot_height) / 2
 
+        # Maps placement coordinates to pixel coordinates in this panel.
         def position(x, y):
             return (round(plot_left + (x - min_x) * scale),
                     round(plot_bottom - (y - min_y) * scale))
@@ -180,52 +125,76 @@ def draw_png(filename, pre, post, nets, wirelengths, basename):
     canvas.save(filename)
 
 
+# Finds output folders in the current folder or its immediate children.
+def output_directories():
+    current = Path.cwd()
+    required = ("pre_spreading.txt", "post_spreading.txt", "wire_length.txt")
+    if all((current / filename).is_file() for filename in required):
+        return [current]
+    return sorted(
+        directory for directory in current.iterdir()
+        if directory.is_dir() and
+        all((directory / filename).is_file() for filename in required)
+    )
+
+
+# Loads one benchmark's outputs and writes its visualization PNG.
+def visualize(output_dir):
+    pre_file = output_dir / "pre_spreading.txt"
+    first_line = pre_file.read_text(encoding="utf-8").splitlines()[0]
+    prefix = "# benchmark="
+    if not first_line.startswith(prefix):
+        raise ValueError(f"{pre_file} is missing benchmark metadata")
+    basename = first_line[len(prefix):].strip()
+    if not basename:
+        raise ValueError(f"{pre_file} has an empty benchmark name")
+
+    net_file = output_dir.parent / f"{basename}.net"
+    if not net_file.is_file():
+        net_file = output_dir / f"{basename}.net"
+
+    pre = read_placement(pre_file)
+    post = read_placement(output_dir / "post_spreading.txt")
+    wirelengths = read_wirelengths(output_dir / "wire_length.txt")
+    nets = read_nets(net_file)
+    output_file = output_dir / "visualizer_plot.png"
+    draw_png(output_file, pre, post, nets, wirelengths, basename)
+    print(f"Wrote {output_file}")
+
+
+# Selects benchmark folders from arguments and reports visualization errors.
 def main():
     if len(sys.argv) > 2:
         print(
-            f"Usage: {Path(sys.argv[0]).name} [benchmark-basename]",
+            f"Usage: {Path(sys.argv[0]).name} [benchmark-folder]",
             file=sys.stderr,
         )
         return 2
 
     if len(sys.argv) == 2:
-        basename = sys.argv[1].removesuffix(".net")
-        png_name = f"{basename}_visualizer_plot.png"
-        pre_svg_name = f"{basename}_pre_spreading.svg"
-        post_svg_name = f"{basename}_post_spreading.svg"
+        output_dir = Path(sys.argv[1])
+        if not output_dir.is_dir():
+            print(f"Visualizer: benchmark folder not found: {output_dir}",
+                  file=sys.stderr)
+            return 1
+        directories = [output_dir]
     else:
-        matches = sorted(Path(".").glob("*_pre_spreading.txt"))
-        if len(matches) != 1:
+        directories = output_directories()
+        if not directories:
             print(
-                "Visualizer: specify a benchmark basename or leave exactly "
-                "one *_pre_spreading.txt file",
+                "Visualizer: no benchmark output folders found; run "
+                "suraj_parser <benchmark> first",
                 file=sys.stderr,
             )
-            return 2
-        basename = matches[0].name.removesuffix("_pre_spreading.txt")
-        png_name = "visualizer_plot.png"
-        pre_svg_name = "pre_spreading.svg"
-        post_svg_name = "post_spreading.svg"
+            return 1
+
     try:
-        pre = read_placement(Path(f"{basename}_pre_spreading.txt"))
-        post = read_placement(Path(f"{basename}_post_spreading.txt"))
-        wirelengths = read_wirelengths(Path(f"{basename}_wire_length.txt"))
-        nets = read_nets(Path(f"{basename}.net"))
-        svg_points(
-            Path(pre_svg_name),
-            pre, nets, f"{basename} Phase 2: before spreading")
-        svg_points(
-            Path(post_svg_name),
-            post, nets, f"{basename} Phase 2: after spreading")
-        draw_png(
-            png_name,
-            pre, post, nets, wirelengths, basename)
-    except (OSError, KeyError, ValueError) as error:
+        for output_dir in directories:
+            visualize(output_dir)
+    except (OSError, IndexError, KeyError, ValueError) as error:
         print(f"Visualizer: {error}", file=sys.stderr)
         return 1
 
-    print(
-        f"Wrote {png_name}, {pre_svg_name}, and {post_svg_name}")
     return 0
 
 

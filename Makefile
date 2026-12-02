@@ -8,7 +8,7 @@ SOURCES := main.cpp placement.cpp sparse_matrix.cpp system_builder.cpp \
            phase2_io.cpp suraj_parser.cpp
 OBJECTS := $(SOURCES:.cpp=.o)
 
-.PHONY: all clean fastplace visualize
+.PHONY: all clean fastplace
 
 all: $(TARGET)
 
@@ -17,11 +17,6 @@ $(TARGET): $(OBJECTS)
 
 fastplace: $(TARGET)
 	ln -sf $(TARGET) fastplace
-
-visualize: $(TARGET)
-	@test -n "$(BASE)" || (echo "Usage: make visualize BASE=toy02"; exit 2)
-	./$(TARGET) "$(BASE)"
-	python3 visualizer.py "$(BASE)"
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@

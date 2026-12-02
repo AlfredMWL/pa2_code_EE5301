@@ -15,7 +15,7 @@ struct Phase2Result {
     std::vector<double> wirelengths;
 };
 
-// Runs the Phase 2 spreading and quadratic-reoptimization iterations.
+// Solves the initial quadratic placement, then runs the spreading passes.
 Phase2Result runPhase2Iterations(const PlacementProblem& problem,
                                  const Placement& before,
                                  double& initialWirelength,
